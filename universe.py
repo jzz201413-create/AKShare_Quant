@@ -4,7 +4,7 @@ AShare_Quant - Universe Manager
 
 职责：
 1. 获取当前全市场 A 股股票池
-2. 获取历史沪深300成分股并集
+2. 从项目根目录 CSV 文件读取股票池
 3. 接收用户自定义股票池
 4. 统一股票代码、名称和交易所字段
 
@@ -108,8 +108,8 @@ def deduplicate_stocks(stocks):
 
         if symbol not in result:
             result[symbol] = make_stock(symbol, name)
-            # Keep optional scope metadata.  Collector continues to consume
-            # only symbol/name, while Pipeline can use this provenance.
+
+            # 保留可选的股票池来源信息
             for key in ("universe_mode", "membership_intervals"):
                 if key in stock:
                     result[symbol][key] = stock[key]
@@ -117,9 +117,16 @@ def deduplicate_stocks(stocks):
         elif name and not result[symbol]["name"]:
             result[symbol]["name"] = name
 
-        elif "membership_intervals" in stock and "membership_intervals" not in result[symbol]:
-            result[symbol]["membership_intervals"] = stock["membership_intervals"]
-            result[symbol]["universe_mode"] = stock.get("universe_mode", "historical_hs300")
+        elif (
+            "membership_intervals" in stock
+            and "membership_intervals" not in result[symbol]
+        ):
+            result[symbol]["membership_intervals"] = stock[
+                "membership_intervals"
+            ]
+            result[symbol]["universe_mode"] = stock.get(
+                "universe_mode", "historical_hs300"
+            )
 
     return sorted(
         result.values(),
@@ -189,7 +196,7 @@ def get_current_all():
 
 
 # ============================================================
-# 3. 历史沪深300成分股并集
+# 3. 历史沪深300成分股并集（保留原功能）
 # ============================================================
 
 def find_hs300_file():
@@ -276,28 +283,40 @@ def get_historical_hs300():
         keep="last",
     )
 
-    # The snapshots are observations, not official rebalance notices.  Keep
-    # their per-symbol effective envelope with the stock record so downstream
-    # consumers can limit an historical-universe study without pretending all
-    # members were in the index for the complete research interval.
+    # 周度快照不是官方调仓公告，不将不连续的观察区间直接合并
     intervals = {}
-    for symbol, dates in df.dropna(subset=["_query_date"]).groupby("symbol")["_query_date"]:
-        dates = sorted(pd.Timestamp(value).normalize() for value in dates.unique())
-        # Source snapshots are weekly.  A gap of more than two weeks means the
-        # stock was not observed as a member and must not be silently bridged.
+
+    for symbol, dates in (
+        df.dropna(subset=["_query_date"])
+        .groupby("symbol")["_query_date"]
+    ):
+        dates = sorted(
+            pd.Timestamp(value).normalize()
+            for value in dates.unique()
+        )
+
         groups, current = [], []
+
         for value in dates:
+
             if current and (value - current[-1]).days > 14:
                 groups.append(current)
                 current = []
+
             current.append(value)
+
         if current:
             groups.append(current)
+
         intervals[symbol] = [
-            {"start_date": group[0].date().isoformat(), "end_date": group[-1].date().isoformat(),
-             "source": "hs300_weekly_snapshots"}
+            {
+                "start_date": group[0].date().isoformat(),
+                "end_date": group[-1].date().isoformat(),
+                "source": "hs300_weekly_snapshots"
+            }
             for group in groups
         ]
+
     stocks = []
 
     for _, row in latest.iterrows():
@@ -308,10 +327,13 @@ def get_historical_hs300():
             name = ""
 
         stock = make_stock(row["symbol"], name)
+
         member_intervals = intervals.get(row["symbol"])
+
         if member_intervals:
             stock["universe_mode"] = "historical_hs300"
             stock["membership_intervals"] = member_intervals
+
         stocks.append(stock)
 
     stocks = deduplicate_stocks(stocks)
@@ -320,6 +342,7 @@ def get_historical_hs300():
         raise RuntimeError("历史沪深300股票池为空。")
 
     print(f"历史沪深300股票并集：{len(stocks)} 只")
+
     print(
         f"快照覆盖："
         f"{df['_query_date'].min()} 至 "
@@ -330,7 +353,169 @@ def get_historical_hs300():
 
 
 # ============================================================
-# 4. 自定义股票池
+# 4. 从项目根目录 CSV 文件读取股票池
+# ============================================================
+
+def get_csv_universe_interactive():
+    """
+    扫描项目根目录下的 CSV 文件，让用户选择一个文件作为股票池。
+
+    CSV 至少需要包含一个可识别的股票代码列；
+    股票名称列为可选。
+    """
+
+    project_dir = Path(PROJECT_ROOT)
+
+    csv_files = sorted(
+        path for path in project_dir.glob("*.csv")
+        if path.is_file()
+    )
+
+    if not csv_files:
+        raise FileNotFoundError(
+            f"项目根目录中没有找到 CSV 文件：{project_dir}"
+        )
+
+    print("\n项目根目录中发现以下 CSV 文件：")
+
+    for index, path in enumerate(csv_files, start=1):
+        print(f"{index}. {path.name}")
+
+    while True:
+
+        choice = input(
+            f"\n请选择 CSV 文件（1-{len(csv_files)}，输入 0 返回）："
+        ).strip()
+
+        if choice == "0":
+            return None
+
+        if (
+            not choice.isdigit()
+            or not (1 <= int(choice) <= len(csv_files))
+        ):
+            print("输入无效，请输入列表中的编号。")
+            continue
+
+        selected_file = csv_files[int(choice) - 1]
+        break
+
+    # 兼容常见 Windows 中文 CSV 编码
+    df = None
+    last_error = None
+
+    for encoding in ("utf-8-sig", "utf-8", "gbk"):
+
+        try:
+            df = pd.read_csv(
+                selected_file,
+                dtype=str,
+                encoding=encoding
+            )
+            break
+
+        except UnicodeDecodeError as exc:
+            last_error = exc
+
+    if df is None:
+        raise ValueError(
+            f"无法识别 CSV 文件编码：{selected_file.name}"
+        ) from last_error
+
+    if df.empty:
+        raise ValueError(
+            f"CSV 文件为空：{selected_file.name}"
+        )
+
+    # 兼容常见中英文列名
+    code_aliases = {
+        "symbol",
+        "code",
+        "stock_code",
+        "stockcode",
+        "ts_code",
+        "证券代码",
+        "股票代码",
+        "代码"
+    }
+
+    name_aliases = {
+        "name",
+        "stock_name",
+        "stockname",
+        "证券简称",
+        "股票名称",
+        "名称"
+    }
+
+    normalized_columns = {
+        str(column).strip().lower(): column
+        for column in df.columns
+    }
+
+    code_column = next(
+        (
+            normalized_columns[key]
+            for key in code_aliases
+            if key in normalized_columns
+        ),
+        None
+    )
+
+    name_column = next(
+        (
+            normalized_columns[key]
+            for key in name_aliases
+            if key in normalized_columns
+        ),
+        None
+    )
+
+    if code_column is None:
+        raise ValueError(
+            f"{selected_file.name} 中没有找到股票代码列。"
+            "支持的列名包括：symbol、code、stock_code、ts_code、"
+            "证券代码、股票代码、代码。"
+        )
+
+    stocks = []
+    invalid_count = 0
+
+    for _, row in df.iterrows():
+
+        symbol = normalize_symbol(row[code_column])
+
+        if symbol is None:
+            invalid_count += 1
+            continue
+
+        name = row[name_column] if name_column else ""
+
+        if pd.isna(name):
+            name = ""
+
+        stocks.append(
+            make_stock(symbol, name)
+        )
+
+    stocks = deduplicate_stocks(stocks)
+
+    if not stocks:
+        raise ValueError(
+            f"CSV 文件 {selected_file.name} 中没有有效的六位股票代码。"
+        )
+
+    print(f"\n已选择：{selected_file.name}")
+    print(f"有效股票数量：{len(stocks)}")
+
+    if invalid_count:
+        print(f"忽略无效代码行数：{invalid_count}")
+
+    return stocks
+
+
+# ============================================================
+# 5. 自定义股票池
 # ============================================================
 
 def get_custom_universe(symbols):
@@ -372,7 +557,7 @@ def get_custom_universe(symbols):
 
 
 # ============================================================
-# 5. 统一股票池接口
+# 6. 统一股票池接口
 # ============================================================
 
 def get_universe(
@@ -416,7 +601,7 @@ def get_universe(
 
 
 # ============================================================
-# 6. 交互式股票池选择
+# 7. 交互式股票池选择
 # ============================================================
 
 def select_universe_interactive():
@@ -424,7 +609,7 @@ def select_universe_interactive():
     通过终端让用户选择股票池。
 
     1 = 当前全市场 A 股
-    2 = 历史沪深300成分股并集
+    2 = 从项目根目录选择 CSV 股票池
     3 = 自定义股票池
     """
 
@@ -433,18 +618,27 @@ def select_universe_interactive():
     print("=" * 55)
 
     print("1. 当前全市场 A 股")
-    print("2. 历史沪深300成分股并集")
+    print("2. 从当前项目文件夹选择 CSV 股票池")
     print("3. 自定义股票池")
 
     while True:
 
-        choice = input("\n请选择股票池（1/2/3）：").strip()
+        choice = input(
+            "\n请选择股票池（1/2/3）："
+        ).strip()
 
         if choice == "1":
+
             return get_universe("current_all")
 
         elif choice == "2":
-            return get_universe("historical_hs300")
+
+            stocks = get_csv_universe_interactive()
+
+            if stocks is not None:
+                return stocks
+
+            print("已取消 CSV 选择，返回股票池菜单。")
 
         elif choice == "3":
 
@@ -452,7 +646,10 @@ def select_universe_interactive():
                 "请输入股票代码，多个代码用逗号分隔：\n"
             )
 
-            symbols = re.split(r"[,，;\s]+", raw.strip())
+            symbols = re.split(
+                r"[,，;\s]+",
+                raw.strip()
+            )
 
             return get_universe(
                 "custom",
@@ -460,11 +657,12 @@ def select_universe_interactive():
             )
 
         else:
+
             print("输入无效，请输入 1、2 或 3。")
 
 
 # ============================================================
-# 7. 独立测试入口
+# 8. 独立测试入口
 # ============================================================
 
 if __name__ == "__main__":

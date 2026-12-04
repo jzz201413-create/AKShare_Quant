@@ -1,0 +1,15 @@
+﻿dataset,symbol,category,count,detail
+QFQ,000338,price_jump_preserved,3,保留原始行情，需结合公司行为核查
+QFQ,000568,negative_price_preserved,3,保留 QFQ 历史复权负价
+QFQ,000568,price_jump_preserved,8,保留原始行情，需结合公司行为核查
+QFQ,600309,price_jump_preserved,1,保留原始行情，需结合公司行为核查
+QFQ,600809,negative_price_preserved,151,保留 QFQ 历史复权负价
+QFQ,600809,price_jump_preserved,47,保留原始行情，需结合公司行为核查
+QFQ,601088,zero_price,1,
+QFQ,601088,negative_price_preserved,134,保留 QFQ 历史复权负价
+QFQ,601088,price_jump_preserved,48,保留原始行情，需结合公司行为核查
+QFQ,601225,zero_price,16,
+QFQ,601225,negative_price_preserved,703,保留 QFQ 历史复权负价
+QFQ,601225,price_jump_preserved,150,保留原始行情，需结合公司行为核查
+QFQ,601919,negative_price_preserved,945,保留 QFQ 历史复权负价
+QFQ,601919,price_jump_preserved,31,保留原始行情，需结合公司行为核查

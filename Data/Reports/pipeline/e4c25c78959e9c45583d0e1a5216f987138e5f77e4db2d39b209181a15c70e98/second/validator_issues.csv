@@ -1,0 +1,56 @@
+﻿dataset,symbol,category,severity,count,detail
+QFQ,000338,price_jump,warning,3,close 日变动绝对值大于 50%
+QFQ,000568,negative_price,warning,3,QFQ 历史复权价格可因现金分红而为负；其他数据层需核查
+QFQ,000568,price_jump,warning,8,close 日变动绝对值大于 50%
+QFQ,600309,price_jump,warning,1,close 日变动绝对值大于 50%
+QFQ,600809,negative_price,warning,151,QFQ 历史复权价格可因现金分红而为负；其他数据层需核查
+QFQ,600809,price_jump,warning,47,close 日变动绝对值大于 50%
+QFQ,601088,negative_price,warning,134,QFQ 历史复权价格可因现金分红而为负；其他数据层需核查
+QFQ,601088,price_jump,warning,48,close 日变动绝对值大于 50%
+QFQ,601225,negative_price,warning,703,QFQ 历史复权价格可因现金分红而为负；其他数据层需核查
+QFQ,601225,price_jump,warning,150,close 日变动绝对值大于 50%
+QFQ,601919,negative_price,warning,945,QFQ 历史复权价格可因现金分红而为负；其他数据层需核查
+QFQ,601919,price_jump,warning,31,close 日变动绝对值大于 50%
+QFQ,,lifecycle_metadata_unavailable,info,100,stock_basic 未提供上市日或退市日。
+QFQ,000002,suspension_or_missing,warning,5,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,000063,suspension_or_missing,warning,49,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,000100,suspension_or_missing,warning,76,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,000333,suspension_or_missing,warning,40,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,000425,suspension_or_missing,warning,23,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,000538,suspension_or_missing,warning,53,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,000651,suspension_or_missing,warning,7,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,000895,suspension_or_missing,warning,15,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,002142,suspension_or_missing,warning,6,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,002415,suspension_or_missing,warning,2,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,002475,suspension_or_missing,warning,1,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600009,suspension_or_missing,warning,11,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600018,suspension_or_missing,warning,3,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600030,suspension_or_missing,warning,17,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600050,suspension_or_missing,warning,95,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600089,suspension_or_missing,warning,6,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600100,suspension_or_missing,warning,106,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600309,suspension_or_missing,warning,125,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600332,suspension_or_missing,warning,48,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600406,suspension_or_missing,warning,109,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600489,suspension_or_missing,warning,11,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600547,suspension_or_missing,warning,30,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600588,suspension_or_missing,warning,2,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600690,suspension_or_missing,warning,2,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600795,suspension_or_missing,warning,64,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600809,suspension_or_missing,warning,11,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600837,suspension_or_missing,warning,17,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600875,suspension_or_missing,warning,76,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600887,suspension_or_missing,warning,4,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600893,suspension_or_missing,warning,11,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600900,suspension_or_missing,warning,11,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,600999,suspension_or_missing,warning,6,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601088,suspension_or_missing,warning,75,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601111,suspension_or_missing,warning,1,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601169,suspension_or_missing,warning,8,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601225,suspension_or_missing,warning,16,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601377,suspension_or_missing,warning,11,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601390,suspension_or_missing,warning,74,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601600,suspension_or_missing,warning,109,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601899,suspension_or_missing,warning,4,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,601919,suspension_or_missing,warning,50,活跃生命周期内的市场交易日缺口；需结合停牌日历确认
+QFQ,,raw_comparison_unavailable,info,1,本次运行未包含 Raw 数据。
