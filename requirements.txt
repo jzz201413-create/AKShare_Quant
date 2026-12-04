@@ -1,0 +1,15 @@
+
+# AKShare_Quant - Core Dependencies
+
+# Financial market data
+akshare==1.20.70
+
+# Data processing
+pandas
+numpy
+
+# Data storage
+pyarrow
+
+# Progress display
+tqdm
