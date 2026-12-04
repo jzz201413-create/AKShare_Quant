@@ -1,0 +1,5 @@
+﻿file,code,rows,start,end,duplicate_dates,missing_values,invalid_ohlc,negative_volume,negative_amount,zero_close,date_errors,status
+Data\Metadata\daily_collector_log.csv,daily_collector_log,1019,,,0,0,0,0,0,0,0,SCHEMA_ERROR
+Data\Reports\market_quality_summary.csv,market_quality_summary,1,,,0,0,0,0,0,0,0,SCHEMA_ERROR
+Data\Reports\stock_quality_report.csv,stock_quality_report,18,,,0,0,0,0,0,0,0,SCHEMA_ERROR
+Data\Reports\validation_errors.csv,validation_errors,0,,,0,0,0,0,0,0,0,EMPTY

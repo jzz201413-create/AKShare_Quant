@@ -1,0 +1,5 @@
+﻿file,code,issue
+Data\Metadata\daily_collector_log.csv,daily_collector_log,缺少日期列
+Data\Reports\market_quality_summary.csv,market_quality_summary,缺少日期列
+Data\Reports\stock_quality_report.csv,stock_quality_report,缺少日期列
+Data\Reports\validation_errors.csv,validation_errors,文件为空

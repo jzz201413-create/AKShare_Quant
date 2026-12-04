@@ -1,0 +1,23 @@
+{
+  "audit_time": "2026-11-28T18:38:28.231207",
+  "total_parquet": 949,
+  "log_success": 946,
+  "matched": 946,
+  "missing_files": [],
+  "extra_files": [
+    "000001",
+    "000002",
+    "000004"
+  ],
+  "log_status": {
+    "SUCCESS": 946,
+    "SKIPPED": 3
+  },
+  "total_rows": 4676108,
+  "status_counts": {
+    "PASS": 853,
+    "REVIEW": 68,
+    "CRITICAL": 28
+  },
+  "total_anomalies": 2811
+}
