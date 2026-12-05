@@ -113,7 +113,12 @@ def load_trading_calendar(
     database_path=None,
     fallback_dates=None
 ):
-    """读取本地交易日历，不修改数据库。"""
+    """
+    读取本地交易日历，不修改数据库。
+
+    优先使用独立维护的 trading_calendar 表。
+    fallback_dates 保留原有兼容逻辑。
+    """
 
     start = pd.Timestamp(start_date).normalize()
     end = pd.Timestamp(end_date).normalize()
@@ -137,12 +142,13 @@ def load_trading_calendar(
                 ).fetchall()
             }
 
-            if "index_daily" in tables:
+            # 优先读取独立交易日历表
+            if "trading_calendar" in tables:
 
                 dates = con.execute(
                     """
                     SELECT DISTINCT trade_date
-                    FROM index_daily
+                    FROM trading_calendar
                     WHERE trade_date BETWEEN ? AND ?
                     ORDER BY trade_date
                     """,
@@ -156,12 +162,13 @@ def load_trading_calendar(
                                 dates["trade_date"]
                             ).dt.normalize()
                         ),
-                        "index_daily"
+                        "trading_calendar"
                     )
 
         finally:
             con.close()
 
+    # 保留原有 fallback 机制
     fallback = pd.to_datetime(
         list(fallback_dates or []),
         errors="coerce"

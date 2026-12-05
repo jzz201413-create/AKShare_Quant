@@ -2,7 +2,7 @@
 """AShare_Quant - Daily Data Pipeline
 
 流程：
-Universe -> Coverage Audit -> Collector -> Staging
+Universe -> Trading Calendar -> Coverage Audit -> Collector -> Staging
 -> Validator 1 -> Cleaner -> Validator 2 -> Qlib Converter
 
 原始行情文件只读，Cleaner 输出写入隔离的临时目录。
@@ -147,12 +147,101 @@ def _raw_dir(adjust: str) -> Path:
     return Path(config.get_adjustment_paths(adjust)[0])
 
 
+# ============================================================
+# 新增：Qlib 参数导出辅助函数
+# ============================================================
+
+def _export_qlib_config(
+    request,
+    provider_dir: Path,
+    layer: str
+) -> dict:
+    """
+    导出 Qlib 数据参数。
+
+    导出失败只记录错误，不改变原 Pipeline 的数据处理结果。
+    """
+
+    started = stage_start("Qlib 数据参数导出")
+
+    try:
+        # 延迟导入，避免导出模块问题影响原有数据处理流程。
+        import qlib_config_exporter
+
+        qlib_config_exporter.export_qlib_config(
+            request=request,
+            provider_dir=provider_dir,
+            layer=layer,
+            benchmark_code="SH000300",
+        )
+
+        stage_done(
+            "Qlib 数据参数导出",
+            started,
+            "配置文件已生成"
+        )
+
+        return {
+            "status": "SUCCESS",
+            "output_dir": (
+                Path(__file__).resolve().parent
+                / "Qlib_Data_Info"
+            ),
+        }
+
+    except Exception as exc:
+        stage_failed(
+            "Qlib 数据参数导出",
+            started,
+            exc
+        )
+
+        return {
+            "status": "FAILED",
+            "error": str(exc),
+        }
+
+
 def _pool_symbols(stocks: list[dict]) -> list[str]:
     return sorted({
         universe.normalize_symbol(item["symbol"])
         for item in stocks
         if universe.normalize_symbol(item["symbol"])
     })
+
+
+def _ensure_trading_calendar(request: PipelineRequest) -> dict:
+    """根据本次 Pipeline 研究区间补齐并验证交易日历。"""
+
+    started = stage_start("交易日历检查与补齐")
+
+    try:
+        import trading_calendar_collector
+
+        result = trading_calendar_collector.collect_trading_calendar(
+            start_date=request.start_date,
+            end_date=request.end_date
+        )
+
+        if not result.get("complete", False):
+            raise RuntimeError(
+                "交易日历未通过完整性验证，停止 Pipeline。"
+                f"验证结果：{result}"
+            )
+
+        stage_done(
+            "交易日历检查与补齐",
+            started,
+            f"数据库日期：{result['database_count']} | "
+            f"基准日期：{result['expected_count']} | "
+            f"缺失：{result['missing_count']}"
+        )
+
+        return result
+
+    except Exception as exc:
+        stage_failed("交易日历检查与补齐", started, exc)
+        raise
 
 
 # ============================================================
@@ -477,7 +566,10 @@ def inspect_parquet(request: PipelineRequest) -> dict:
 
             category = (
                 "unverified_trading_gap"
-                if calendar_source != "index_daily"
+                if calendar_source not in {
+                    "trading_calendar",
+                    "index_daily"
+                }
                 else "suspension_or_market_data_gap"
             )
 
@@ -916,10 +1008,19 @@ def run_pipeline(
     )
 
     if reusable:
+
+        # 新增：缓存命中时也生成 Qlib 参数文件
+        qlib_config_export = _export_qlib_config(
+            request=request,
+            provider_dir=provider_dir,
+            layer=layer,
+        )
+
         return finish(
             "reused",
             provider_dir=provider_dir,
-            coverage=coverage
+            coverage=coverage,
+            qlib_config_export=qlib_config_export
         )
 
     reports_root = (
@@ -1144,10 +1245,21 @@ def run_pipeline(
         else "PASS"
     )
 
+    # 新增：正常转换成功后生成 Qlib 参数文件
+    qlib_config_export = None
+
+    if final_status in {"PASS", "WARNING"}:
+        qlib_config_export = _export_qlib_config(
+            request=request,
+            provider_dir=provider_dir,
+            layer=layer,
+        )
+
     return finish(
         final_status,
         provider_dir=provider_dir,
         coverage=coverage,
+        qlib_config_export=qlib_config_export,
         conversion=result,
         first_issues=first_issues,
         cleaner_issues=cleaner_issues,
@@ -1238,6 +1350,14 @@ def main():
 
     request = prompt_request()
 
+    # 先根据用户输入的研究区间补齐并验证交易日历
+    try:
+        _ensure_trading_calendar(request)
+    except Exception as exc:
+        print(f"\n[Pipeline] 交易日历准备失败，停止运行：{exc}")
+        return
+
+    # 交易日历准备完成后，再执行数据覆盖审计
     initial = inspect_parquet(request)
 
     if initial["out_of_scope"]:
